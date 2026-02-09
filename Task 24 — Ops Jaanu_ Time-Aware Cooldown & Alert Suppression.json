@@ -1,0 +1,847 @@
+{
+  "name": "Task 24 — Ops Jaanu: Time-Aware Cooldown & Alert Suppression",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -720,
+        -16
+      ],
+      "id": "4252eb28-f7d4-48e9-b8dc-f2b8e601166c",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4c27d347-18b4-4eb1-8149-f36faf0510a7",
+              "name": "source",
+              "value": "n8n",
+              "type": "string"
+            },
+            {
+              "id": "d1186232-6b4d-46de-b92a-4c4dc18f1d24",
+              "name": "service_name",
+              "value": "Auth API",
+              "type": "string"
+            },
+            {
+              "id": "595d81aa-08a4-4d2a-8b67-1117af8d9ccf",
+              "name": "environment",
+              "value": "production",
+              "type": "string"
+            },
+            {
+              "id": "08dcc1aa-5fb3-4bc4-b7a2-fcdf5f84e608",
+              "name": "incident_type",
+              "value": "latency",
+              "type": "string"
+            },
+            {
+              "id": "8c5c9836-8c1b-4cdf-b114-480f8638294c",
+              "name": "severity",
+              "value": "critical",
+              "type": "string"
+            },
+            {
+              "id": "29c55ad6-24c9-42e3-9a15-59f91bcaca9b",
+              "name": "metric_value",
+              "value": 2400,
+              "type": "number"
+            },
+            {
+              "id": "69765728-ee88-4641-bc0d-1ca8e6e6f3c5",
+              "name": "threshold",
+              "value": 1000,
+              "type": "number"
+            },
+            {
+              "id": "06a013c2-52b0-433a-a32b-592f5121e2bf",
+              "name": "description",
+              "value": "API latency breach",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -512,
+        0
+      ],
+      "id": "3116ea07-f68d-4dbb-9628-6cefa0e5cd81",
+      "name": "Incident Input"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const incident = {\n  incident_id: `INC-${Date.now()}`,\n  source: $json.source,\n  service: $json.service_name,\n  environment: $json.environment,\n  incident_type: $json.incident_type,\n  severity: $json.severity,\n  metric_value: $json.metric_value,\n  threshold: $json.threshold,\n  breach: $json.metric_value > $json.threshold,\n  ops_score:\n    $json.severity === \"critical\" ? 100 :\n    $json.severity === \"high\" ? 70 :\n    $json.severity === \"medium\" ? 40 : 10,\n  timestamp: new Date().toISOString()\n};\n\nreturn incident;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -256,
+        -32
+      ],
+      "id": "5d2c6e59-f9de-4ec2-b5e0-02ab6a274b3d",
+      "name": "Normalize Incident (Ops Jaanu)"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Dedup Key Generator (Ops Jaanu)').first().json.severity }}",
+                    "rightValue": "=critical",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "0787ba75-c1fc-427b-a1be-c1f080990012"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "be69dd1c-0a23-4235-9b91-17fa36808974",
+                    "leftValue": "={{ $('Dedup Key Generator (Ops Jaanu)').first().json.severity }}",
+                    "rightValue": "=high",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "aef40386-d73e-4328-84a5-b34b86ad745c",
+                    "leftValue": "={{ $('Dedup Key Generator (Ops Jaanu)').first().json.severity }}",
+                    "rightValue": "=medium",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "ad5f5754-207e-49ca-aba0-0ceb85429af6",
+                    "leftValue": "={{ $('Dedup Key Generator (Ops Jaanu)').first().json.severity }}",
+                    "rightValue": "=low",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1024,
+        0
+      ],
+      "id": "77d742fb-e49f-4767-b2b5-ef5217ecb702",
+      "name": "Severity Router (Ops Jaanu)"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0A6Q53K08J",
+          "mode": "id"
+        },
+        "text": "=⚠️ *High Severity Alert*\n\n*Incident ID:* {{ $('Dedup Key Generator (Ops Jaanu)').first().json.incident_id }}\n*Service:* {{ $('Dedup Key Generator (Ops Jaanu)').first().json.service }}\n*Env:* {{ $('Dedup Key Generator (Ops Jaanu)').first().json.environment }}\n*Type:* {{ $('Dedup Key Generator (Ops Jaanu)').first().json.incident_type }}\n*Breach:* {{ $('Dedup Key Generator (Ops Jaanu)').first().json.breach }}\n*Ops Score:* {{ $('Dedup Key Generator (Ops Jaanu)').first().json.ops_score }}\n*Time:* {{ $('Dedup Key Generator (Ops Jaanu)').first().json.timestamp }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [
+        1584,
+        -112
+      ],
+      "id": "50d4f024-b28c-481e-85cf-ac0f330a7bb5",
+      "name": "Slack Alert — High (Ops Jaanu)",
+      "webhookId": "a2f76812-7631-4db5-83e6-539acac767da",
+      "credentials": {
+        "slackApi": {
+          "id": "ENTERYOURID",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0A6Q53K08J",
+          "mode": "id"
+        },
+        "text": "=Incident ID: {{ $('Dedup Key Generator (Ops Jaanu)').first().json.incident_id }}\nService: {{ $('Dedup Key Generator (Ops Jaanu)').first().json.service }}\nEnvironment: {{ $('Dedup Key Generator (Ops Jaanu)').first().json.environment }}\nSeverity: {{ $('Dedup Key Generator (Ops Jaanu)').first().json.severity }}\nBreach: {{ $('Dedup Key Generator (Ops Jaanu)').first().json.breach }}\nOps Score: {{ $('Dedup Key Generator (Ops Jaanu)').first().json.ops_score }}\nTimestamp: {{ $('Dedup Key Generator (Ops Jaanu)').first().json.timestamp }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [
+        1360,
+        -240
+      ],
+      "id": "bfb11a46-9d84-4f77-bdf6-dc4debd1e252",
+      "name": "Slack Alert — Critical (Ops Jaanu)",
+      "webhookId": "f2086825-95f5-46e7-9fff-818facebcb33",
+      "credentials": {
+        "slackApi": {
+          "id": "Zmvks8mSjNcoXzvd",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "project": {
+          "__rl": true,
+          "value": "10001",
+          "mode": "list",
+          "cachedResultName": "⭐ Jaanu Ops by Suraj"
+        },
+        "issueType": {
+          "__rl": true,
+          "value": "10006",
+          "mode": "list",
+          "cachedResultName": "Task"
+        },
+        "summary": "=[CRITICAL] {{ $('Dedup Key Generator (Ops Jaanu)').first().json.service }} — {{ $('Dedup Key Generator (Ops Jaanu)').first().json.incident_type }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.jira",
+      "typeVersion": 1,
+      "position": [
+        1616,
+        -336
+      ],
+      "id": "d7cef8ae-3403-4ac3-ace3-d169dbc60810",
+      "name": "Jira Ticket — Critical (Ops Jaanu)",
+      "credentials": {
+        "jiraSoftwareCloudApi": {
+          "id": "ENTERYOURID",
+          "name": "Jira SW Cloud account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1tBSHFLaArYfNBIhPZvy2vYZQ0XnPr6KAXNfb9tuhq3o/edit?gid=1416068484#gid=1416068484",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "ops_log_incident (task22)",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "incident_id": "={{ $('Dedup Key Generator (Ops Jaanu)').first().json.incident_id }}",
+            "service": "={{ $('Dedup Key Generator (Ops Jaanu)').first().json.service }}",
+            "environment": "={{ $('Dedup Key Generator (Ops Jaanu)').first().json.environment }}",
+            "severity": "={{ $('Dedup Key Generator (Ops Jaanu)').first().json.severity }}",
+            "breach": "={{ $('Dedup Key Generator (Ops Jaanu)').first().json.breach }}",
+            "ops_score": "={{ $('Dedup Key Generator (Ops Jaanu)').first().json.ops_score }}",
+            "timestamp": "={{ $('Dedup Key Generator (Ops Jaanu)').first().json.timestamp }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "incident_id",
+              "displayName": "incident_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "service",
+              "displayName": "service",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "environment",
+              "displayName": "environment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "severity",
+              "displayName": "severity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "breach",
+              "displayName": "breach",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ops_score",
+              "displayName": "ops_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1680,
+        128
+      ],
+      "id": "2fe2a336-9a63-4936-8403-d4004f55eb91",
+      "name": "Ops Log — Medium (Sheets)",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "ENTERYOURID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID",
+          "__regex": "https:\\/\\/(?:drive|docs)\\.google\\.com(?:\\/.*|)\\/d\\/([0-9a-zA-Z\\-_]+)(?:\\/.*|)"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 36352486,
+          "mode": "list",
+          "cachedResultName": "ops_jaanu_dedup_memory",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1tBSHFLaArYfNBIhPZvy2vYZQ0XnPr6KAXNfb9tuhq3o/edit#gid=36352486"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "dedup_key",
+              "lookupValue": "={{$json.dedup_key}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        208,
+        -32
+      ],
+      "id": "b39cc112-7968-4349-a1df-ca4c27f3577e",
+      "name": "Get row(s) in sheet",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "vsF3nQpvju1KLDu1",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4ec5da8a-913a-4eb9-858a-bdfb1eec03df",
+              "name": "dedup_key",
+              "value": "={{$json.service}}|{{$json.incident_type}}|{{$json.severity}}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -16,
+        -16
+      ],
+      "id": "f7a1361f-9487-4e6a-bc8f-7fcef043fb60",
+      "name": "Dedup Key Generator (Ops Jaanu)"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "75ce52c4-1457-4dc2-87a5-3f75b553ddee",
+              "leftValue": "={{ $items().length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        400,
+        -64
+      ],
+      "id": "110f5d41-005f-4d03-8c5e-f92ca5537b7d",
+      "name": "Dedup Exists? (Ops Jaanu)"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1tBSHFLaArYfNBIhPZvy2vYZQ0XnPr6KAXNfb9tuhq3o/edit?gid=36352486#gid=36352486",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 36352486,
+          "mode": "list",
+          "cachedResultName": "ops_jaanu_dedup_memory",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1tBSHFLaArYfNBIhPZvy2vYZQ0XnPr6KAXNfb9tuhq3o/edit#gid=36352486"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "dedup_key": "={{ $('Dedup Key Generator (Ops Jaanu)').first().json.dedup_key }}",
+            "last_alert_ts": "={{ Date.now() }}",
+            "severity": "={{ $('Dedup Key Generator (Ops Jaanu)').first().json.severity }}",
+            "service": "={{ $('Dedup Key Generator (Ops Jaanu)').first().json.service }}",
+            "row_number": 0
+          },
+          "matchingColumns": [
+            "dedup_key"
+          ],
+          "schema": [
+            {
+              "id": "dedup_key",
+              "displayName": "dedup_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "last_alert_ts",
+              "displayName": "last_alert_ts",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "severity",
+              "displayName": "severity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "service",
+              "displayName": "service",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1984,
+        -80
+      ],
+      "id": "21c94453-d113-4e11-b921-7fc3541ef230",
+      "name": "Write Dedup Memory (Ops Jaanu)",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "vsF3nQpvju1KLDu1",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "8bd41ff3-b518-4fa9-bf15-17147ff88e6b",
+              "leftValue": "={{ $json.cooldown_passed }}",
+              "rightValue": "={{ 10 * 60 * 1000 }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        800,
+        -272
+      ],
+      "id": "38cb387d-ce01-4a1a-8923-9e4b169c5f88",
+      "name": "Cooldown Passed? (Ops Jaanu)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e505027b-dd13-4748-8e72-6f47c0d833c9",
+              "name": "=cooldown_passed",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        608,
+        -160
+      ],
+      "id": "9e3a864f-7214-470e-b47e-37e0149595a7",
+      "name": "Compute Cooldown"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Incident Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Incident Input": {
+      "main": [
+        [
+          {
+            "node": "Normalize Incident (Ops Jaanu)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Incident (Ops Jaanu)": {
+      "main": [
+        [
+          {
+            "node": "Dedup Key Generator (Ops Jaanu)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Severity Router (Ops Jaanu)": {
+      "main": [
+        [
+          {
+            "node": "Slack Alert — Critical (Ops Jaanu)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Slack Alert — High (Ops Jaanu)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ops Log — Medium (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Write Dedup Memory (Ops Jaanu)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack Alert — Critical (Ops Jaanu)": {
+      "main": [
+        [
+          {
+            "node": "Jira Ticket — Critical (Ops Jaanu)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dedup Key Generator (Ops Jaanu)": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Dedup Exists? (Ops Jaanu)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dedup Exists? (Ops Jaanu)": {
+      "main": [
+        [
+          {
+            "node": "Compute Cooldown",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Severity Router (Ops Jaanu)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jira Ticket — Critical (Ops Jaanu)": {
+      "main": [
+        [
+          {
+            "node": "Write Dedup Memory (Ops Jaanu)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack Alert — High (Ops Jaanu)": {
+      "main": [
+        [
+          {
+            "node": "Write Dedup Memory (Ops Jaanu)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ops Log — Medium (Sheets)": {
+      "main": [
+        [
+          {
+            "node": "Write Dedup Memory (Ops Jaanu)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cooldown Passed? (Ops Jaanu)": {
+      "main": [
+        [
+          {
+            "node": "Severity Router (Ops Jaanu)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Compute Cooldown": {
+      "main": [
+        [
+          {
+            "node": "Cooldown Passed? (Ops Jaanu)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "b466eff3-effe-44e5-811e-3716493994df",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3294931b033528f6418ce49618c0c9631f972baaa3ff1615e91b9e03c6efd9ff"
+  },
+  "id": "66B4GTrEZC5SXGzB",
+  "tags": []
+}
